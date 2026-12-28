@@ -232,9 +232,14 @@ class ReadOnlyResearchMemory:
     def verify_assets(self) -> list[dict[str, str]]:
         """Preserve the existing ResearchMemory.verify_assets return contract."""
         failures: list[dict[str, str]] = []
-        for item in self.list_assets(limit=1000)["items"]:
-            failures.extend(self.verify_asset(item["asset_id"]))
-        return failures
+        cursor: str | None = None
+        while True:
+            page = self.list_assets(limit=1000, after_id=cursor)
+            for item in page["items"]:
+                failures.extend(self.verify_asset(item["asset_id"]))
+            cursor = page["next_cursor"]
+            if cursor is None:
+                return failures
 
     def export_manifest(self) -> dict[str, Any]:
         """Return the same top-level manifest schema and deterministic row order."""
